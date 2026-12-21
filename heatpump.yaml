@@ -1,6 +1,7 @@
 external_components:
-  - source: github://tobias-93/esphome-ecodan-heatpump@future-climate-2zone
+  - source: github://forgacs91/esphome-ecodan-heatpump@future-climate-2zone
     components: [ ecodan ]
+    refresh: 0s
 
 logger:
   baud_rate: 0
