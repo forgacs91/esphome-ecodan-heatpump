@@ -44,6 +44,9 @@
 #ifndef ECODAN_INIT_RETRY_INTERVAL_MS
 #define ECODAN_INIT_RETRY_INTERVAL_MS 2000 // Interval between initialization attempts
 #endif
+#ifndef ECODAN_RECONNECT_AFTER_MS
+#define ECODAN_RECONNECT_AFTER_MS 60000 // Reconnect after 60 seconds without a valid packet
+#endif
 
 namespace esphome {
 namespace ecodan_ {
@@ -220,6 +223,7 @@ class EcodanHeatpump : public PollingComponent, public uart::UARTDevice {
 
   private:
     bool isInitialized = false;
+    uint32_t last_packet_time_ = 0; // Time of the last valid packet
     int currentState = 0;
     bool isCoolingZone1_ = false;
     bool isCoolingZone2_ = false;

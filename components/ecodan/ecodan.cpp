@@ -378,6 +378,7 @@ int EcodanHeatpump::readPacket(uint8_t *data) {
             uint8_t checksum = calculateCheckSum(data);
             
             if (data[expected_length_] == checksum) {
+              last_packet_time_ = millis();
               // Reset state for next packet
               read_state_ = 0;
               bytes_read_ = 0;
@@ -800,10 +801,32 @@ void EcodanHeatpump::buildEntityList() {
 }
 
 void EcodanHeatpump::processStateMachine() {
-  uint32_t now = millis();
-  
   // Always check for incoming packets
   receiveSerialPacket();
+  uint32_t now = millis();
+
+  if (isInitialized && now - last_packet_time_ > ECODAN_RECONNECT_AFTER_MS) {
+    ESP_LOGW(TAG, "No answer from the heat pump for %u s, connecting again",
+             static_cast<unsigned>(ECODAN_RECONNECT_AFTER_MS / 1000));
+
+    // Reset communication state so that the existing initialization handler
+    // can reconnect without restarting the ESP.
+    isInitialized = false;
+    state_ = ComponentState::INITIALIZING;
+    init_retry_count_ = 0;
+    last_command_time_ = now - ECODAN_INIT_RETRY_INTERVAL_MS - 1U;
+
+    // Discard incomplete packets and stale operations from the old session.
+    read_state_ = 0;
+    bytes_read_ = 0;
+    expected_length_ = 0;
+    waiting_for_response_ = false;
+    operation_in_progress_ = false;
+    pending_operation_ = {};
+    pending_address_ = 0;
+    current_entity_index_ = 0;
+    last_read_time_ = now;
+  }
   
   // Allow other tasks to run (watchdog-friendly)
   delayMicroseconds(1);
